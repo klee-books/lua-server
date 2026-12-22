@@ -418,8 +418,11 @@ export async function initialize(initialCode, vfs, wasmUri) {
         await lua.doString(initialCode);
     }
 
+    const initialOutput = output.join("\n");
+
     return {
         errorReport: null,
+        initialOutput,
 
         async do(line) {
             output.length = 0;
@@ -435,6 +438,6 @@ export async function initialize(initialCode, vfs, wasmUri) {
         highlight(source) {
             return source;
         }
-    };
+    };  
 
 }
