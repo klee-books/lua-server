@@ -419,10 +419,22 @@ export async function initialize(initialCode, vfs, wasmUri) {
     }
 
     return {
+        errorReport: null,
+
         async do(line) {
             output.length = 0;
             await lua.doString(line);
-            return output.join("\n");
+
+            return {
+                ok: true,
+                result: output.join("\n"),
+                errorReport: null
+            };
+        },
+
+        highlight(source) {
+            return source;
         }
     };
+
 }
