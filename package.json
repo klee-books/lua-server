@@ -1,0 +1,12 @@
+{
+  "type": "module",
+  "scripts": {
+    "build": "mkdir -p dist && esbuild klee-server.js --bundle --format=esm --platform=browser --target=es2022 --external:path --external:fs --external:child_process --external:crypto --external:url --external:module --outfile=dist/klee-server.js && cp node_modules/wasmoon/dist/glue.wasm dist/glue.wasm"
+  },
+  "dependencies": {
+    "wasmoon": "^1.16.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.0"
+  }
+}
