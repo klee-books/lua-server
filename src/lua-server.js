@@ -421,7 +421,7 @@ export async function initialize(initialCode, vfs, wasmUri) {
     const initialOutput = output.join("\n");
 
     return {
-        errorReport: null,
+        errorReport: [],
         initialOutput,
 
         async do(line) {
@@ -431,7 +431,7 @@ export async function initialize(initialCode, vfs, wasmUri) {
             return {
                 ok: true,
                 result: output.join("\n"),
-                errorReport: null
+                errorReport: []
             };
         },
 
