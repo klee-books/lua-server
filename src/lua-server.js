@@ -454,16 +454,19 @@ export async function initialize(initialCode, vfs, wasmUri, filepath) {
         output.push(args.map(String).join("\t"));
     });
 
-    async function execute(code, chunkName) {
-        const load = lua.global.get("load");
-        const chunk = await load(code, chunkName);
+    await lua.doString(`
+        function __klee_execute(code, chunkName)
+            local chunk, errorMessage = load(code, chunkName)
 
-        if (!chunk) {
-            throw new Error("Lua failed to compile the chunk");
-        }
+            if not chunk then
+                error(errorMessage, 0)
+            end
 
-        return await chunk();
-    }
+            return chunk()
+        end
+    `);
+
+    const execute = lua.global.get("__klee_execute");
 
     let initializationResult;
 
