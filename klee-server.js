@@ -36,6 +36,16 @@ export async function initialize(filepath, vfs) {
             return luaService.do(line);
         },
 
+        async say(line) {
+            if (luaService === null) {
+                throw new Error(
+                    "The Lua language server was initialized without a VFS."
+                );
+            }
+
+            return luaService.do(line);
+        },
+
         highlight(source) {
             return highlight(source);
         }
