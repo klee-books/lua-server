@@ -21,8 +21,8 @@ export async function initialize(filepath, vfs) {
     return {
         errorReport: [],
 
-        initializationResult: {
-            result: luaService?.initialOutput ?? "",
+        initializationResult: luaService?.initializationResult ?? {
+            result: "",
             errorReport: []
         },
 

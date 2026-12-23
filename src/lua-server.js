@@ -397,6 +397,46 @@ function mountVFS(FS, vfs) {
     });
 }
 
+function parseLuaError(error) {
+    let text = String(error?.message ?? error);
+
+    // Wasmoon sometimes supplies only "Error" as the message.
+    // In that case, the first line of the stack contains the real diagnostic.
+    if (!text || text === "Error") {
+        text = error?.stack?.split("\n")[0] ?? text;
+    }
+
+    text = text.replace(/^Error:\s*/, "");
+
+    const match = text.match(
+        /^(?:\[string "([^"]*)"\]|([^:]+)):(\d+):\s*(.*)$/
+    );
+
+    if (!match) {
+        return {
+            errorCode: null,
+            message: text,
+            explanation: "",
+            sourceFile: "",
+            startLine: null,
+            startPosition: null,
+            endLine: null,
+            endPosition: null
+        };
+    }
+
+    return {
+        errorCode: null,
+        message: match[4],
+        explanation: "",
+        sourceFile: match[1] ?? match[2],
+        startLine: Number(match[3]),
+        startPosition: null,
+        endLine: Number(match[3]),
+        endPosition: null
+    };
+}
+
 export async function initialize(initialCode, vfs, wasmUri) {
     if (!vfs) {
         throw new Error("The Lua server requires a VFS.");
@@ -421,30 +461,24 @@ export async function initialize(initialCode, vfs, wasmUri) {
             await lua.doString(initialCode);
 
             initializationResult = {
-                ok: true,
                 result: output.join("\n"),
                 errorReport: []
             };
         } catch (error) {
             initializationResult = {
-                ok: false,
-                result: [
-                    ...output,
-                    `Error: ${error.message}`
-                ].join("\n"),
-                errorReport: []
+                result: output.join("\n"),
+                errorReport: [parseLuaError(error)]
             };
         }
     } else {
         initializationResult = {
-            ok: true,
             result: "",
             errorReport: []
         };
     }
 
     return {
-        errorReport: [],
+        errorReport: initializationResult.errorReport,
         initializationResult,
 
         async do(line) {
@@ -454,21 +488,15 @@ export async function initialize(initialCode, vfs, wasmUri) {
                 await lua.doString(line);
 
                 return {
-                    ok: true,
                     result: output.join("\n"),
                     errorReport: []
                 };
             } catch (error) {
                 return {
-                    ok: false,
-                    result: [
-                        ...output,
-                        `Error: ${error.message}`
-                    ].join("\n"),
-                    errorReport: []
+                    result: output.join("\n"),
+                    errorReport: [parseLuaError(error)]
                 };
             }
-        },
-    };  
-
+        }
+    };
 }
