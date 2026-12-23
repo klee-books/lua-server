@@ -55,6 +55,12 @@ export function highlight(source) {
 
     let ruleStack = vscodeTextmate.INITIAL;
     let result = "";
+    const bracketStack = [];
+    const bracketPairs = {
+        ")": "(",
+        "]": "[",
+        "}": "{"
+    };
 
     for (let i = 0; i < parts.length; i += 2) {
         const line = parts[i];
@@ -86,11 +92,61 @@ export function highlight(source) {
 
             const className = classForScope(token.scopes.at(-1));
 
-            if (scope !== "source") {
-                result += `<span class="${escapeHtml(className)}">${escapeHtml(text)}</span>`;
-            } else {
-                result += escapeHtml(text);
+            const isStringOrComment = token.scopes.some(
+                scope => /^(string|comment)(\.|$)/.test(scope)
+            );
+
+            let runClass = null;
+            let runText = "";
+
+            function flushRun() {
+                if (!runText) return;
+
+                if (runClass) {
+                    result += `<span class="${escapeHtml(runClass)}">${escapeHtml(runText)}</span>`;
+                } else {
+                    result += escapeHtml(runText);
+                }
+
+                runText = "";
             }
+
+            for (const character of text) {
+                let characterClass = scope === "source"
+                    ? null
+                    : className;
+
+                if (!isStringOrComment) {
+                    if ("([{".includes(character)) {
+                        const depth = bracketStack.length;
+                        characterClass = `bracket-${depth % 3}`;
+
+                        bracketStack.push({
+                            character,
+                            color: characterClass
+                        });
+                    } else if (bracketPairs[character]) {
+                        const expected = bracketPairs[character];
+                        const top = bracketStack.at(-1);
+
+                        if (top && top.character === expected) {
+                            characterClass = top.color;
+                            bracketStack.pop();
+                        } else {
+                            characterClass = `bracket-${bracketStack.length % 3}`;
+                        }
+                    }
+                }
+
+                if (characterClass !== runClass) {
+                    flushRun();
+                    runClass = characterClass;
+                }
+
+                runText += character;
+            }
+
+            flushRun();
 
             position = token.endIndex;
         }
