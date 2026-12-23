@@ -85,7 +85,7 @@ export function highlight(source) {
                 .replace(/\./g, "-");
 
             if (scope !== "source") {
-                result += `<span class="highlight-${escapeHtml(scope)}">${escapeHtml(text)}</span>`;
+                result += `<span class="${escapeHtml(scope)}">${escapeHtml(text)}</span>`;
             } else {
                 result += escapeHtml(text);
             }
