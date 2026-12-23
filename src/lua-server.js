@@ -414,25 +414,60 @@ export async function initialize(initialCode, vfs, wasmUri) {
         output.push(args.map(String).join("\t"));
     });
 
+    let initializationResult;
+
     if (initialCode) {
-        await lua.doString(initialCode);
-    }
+        try {
+            await lua.doString(initialCode);
 
-    const initialOutput = output.join("\n");
-
-    return {
-        errorReport: [],
-        initialOutput,
-
-        async do(line) {
-            output.length = 0;
-            await lua.doString(line);
-
-            return {
+            initializationResult = {
                 ok: true,
                 result: output.join("\n"),
                 errorReport: []
             };
+        } catch (error) {
+            initializationResult = {
+                ok: false,
+                result: [
+                    ...output,
+                    `Error: ${error.message}`
+                ].join("\n"),
+                errorReport: []
+            };
+        }
+    } else {
+        initializationResult = {
+            ok: true,
+            result: "",
+            errorReport: []
+        };
+    }
+
+    return {
+        errorReport: [],
+        initializationResult,
+
+        async do(line) {
+            output.length = 0;
+
+            try {
+                await lua.doString(line);
+
+                return {
+                    ok: true,
+                    result: output.join("\n"),
+                    errorReport: []
+                };
+            } catch (error) {
+                return {
+                    ok: false,
+                    result: [
+                        ...output,
+                        `Error: ${error.message}`
+                    ].join("\n"),
+                    errorReport: []
+                };
+            }
         },
     };  
 
