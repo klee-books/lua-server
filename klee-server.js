@@ -1,6 +1,11 @@
 import { initialize as initializeLua } from "./src/lua-server.js";
+import { highlight } from "./src/lua-highlighter.js";
 
 export async function initialize(filepath, vfs) {
+    if (vfs === undefined) {
+        throw new Error("The Lua language server requires a VFS or null.");
+    }
+
     let luaService = null;
 
     if (vfs !== null) {
@@ -32,7 +37,7 @@ export async function initialize(filepath, vfs) {
         },
 
         highlight(source) {
-            return source;
+            return highlight(source);
         }
     };
 }

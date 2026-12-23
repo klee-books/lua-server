@@ -1,5 +1,4 @@
 import { LuaFactory } from "wasmoon";
-import { highlight } from "./lua-highlighter.js";
 
 const MOUNT_POINT = "/klee";
 
@@ -435,10 +434,6 @@ export async function initialize(initialCode, vfs, wasmUri) {
                 errorReport: []
             };
         },
-
-        highlight(source) {
-            return highlight(source);
-        }
     };  
 
 }
