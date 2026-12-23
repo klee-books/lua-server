@@ -1,45 +1,17 @@
 import vscodeTextmate from "vscode-textmate";
 import oniguruma from "vscode-oniguruma";
-import { readFile } from "node:fs/promises";
-
-const luaGrammar = JSON.parse(
-    await readFile(
-        new URL("./lua.tmLanguage.json", import.meta.url),
-        "utf8"
-    )
-);
+import luaGrammar from "./lua.tmLanguage.json" assert { type: "json" };
 
 async function loadOniguruma() {
-    let wasm;
+    const response = await fetch(
+        new URL("./onig.wasm", import.meta.url)
+    );
 
-    if (import.meta.url.startsWith("file:")) {
-
-        const buffer = await readFile(
-            new URL(
-                "../node_modules/vscode-oniguruma/release/onig.wasm",
-                import.meta.url
-            )
-        );
-
-        wasm = buffer.buffer.slice(
-            buffer.byteOffset,
-            buffer.byteOffset + buffer.byteLength
-        );
-    } else {
-        const response = await fetch(
-            new URL("./onig.wasm", import.meta.url)
-        );
-
-        if (!response.ok) {
-            throw new Error(
-                `Failed to load Oniguruma WASM: ${response.status}`
-            );
-        }
-
-        wasm = await response.arrayBuffer();
+    if (!response.ok) {
+        throw new Error(`Failed to load Oniguruma WASM: ${response.status}`);
     }
 
-    await oniguruma.loadWASM(wasm);
+    await oniguruma.loadWASM(await response.arrayBuffer());
 
     return {
         createOnigScanner(patterns) {
@@ -68,10 +40,6 @@ const registry = new vscodeTextmate.Registry({
 });
 
 const grammar = await registry.loadGrammar("source.lua");
-
-if (!grammar) {
-    throw new Error("Failed to load Lua TextMate grammar");
-}
 
 function escapeHtml(value) {
     return value
