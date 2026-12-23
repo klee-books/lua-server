@@ -80,10 +80,18 @@ export function highlight(source) {
                 token.endIndex
             );
 
-            const scopes = token.scopes;
+            const classes = new Set();
 
-            if (scopes.length > 1) {
-                result += `<span class="${escapeHtml(scopes.map(scope => scope.replace(/\.lua$/, "").replace(/\./g, "-")).join(" "))}">${escapeHtml(text)}</span>`;
+            for (const scope of token.scopes) {
+                const parts = scope.replace(/\.lua$/, "").split(".");
+
+                for (let i = 1; i <= parts.length; i++) {
+                    classes.add(parts.slice(0, i).join("-"));
+                }
+            }
+
+            if (classes.size > 1) {
+                result += `<span class="${escapeHtml([...classes].join(" "))}">${escapeHtml(text)}</span>`;
             } else {
                 result += escapeHtml(text);
             }
