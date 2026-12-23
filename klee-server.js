@@ -15,7 +15,7 @@ export async function initialize(filepath, vfs) {
             ? new URL("./glue.wasm", import.meta.url).href
             : undefined;
 
-        luaService = await initializeLua(source, vfs, wasmUri);
+        luaService = await initializeLua(source, vfs, wasmUri, filepath);
     }
 
     return {

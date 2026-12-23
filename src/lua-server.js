@@ -400,8 +400,6 @@ function mountVFS(FS, vfs) {
 function parseLuaError(error) {
     let text = String(error?.message ?? error);
 
-    // Wasmoon sometimes supplies only "Error" as the message.
-    // In that case, the first line of the stack contains the real diagnostic.
     if (!text || text === "Error") {
         text = error?.stack?.split("\n")[0] ?? text;
     }
@@ -409,7 +407,7 @@ function parseLuaError(error) {
     text = text.replace(/^Error:\s*/, "");
 
     const match = text.match(
-        /^(?:\[string "([^"]*)"\]|([^:]+)):(\d+):\s*(.*)$/
+        /^(?:@(.+)|\[string "([^"]*)"\]|([^:]+)):(\d+):\s*(.*)$/
     );
 
     if (!match) {
@@ -427,17 +425,19 @@ function parseLuaError(error) {
 
     return {
         errorCode: null,
-        message: match[4],
+        message: match[5],
         explanation: "",
-        sourceFile: match[1] ?? match[2],
-        startLine: Number(match[3]),
+        sourceFile: (match[1] ?? match[2] ?? match[3]) === "stdin"
+            ? null
+            : (match[1] ?? match[2] ?? match[3]),
+        startLine: Number(match[4]),
         startPosition: null,
-        endLine: Number(match[3]),
+        endLine: Number(match[4]),
         endPosition: null
     };
 }
 
-export async function initialize(initialCode, vfs, wasmUri) {
+export async function initialize(initialCode, vfs, wasmUri, filepath) {
     if (!vfs) {
         throw new Error("The Lua server requires a VFS.");
     }
@@ -454,11 +454,22 @@ export async function initialize(initialCode, vfs, wasmUri) {
         output.push(args.map(String).join("\t"));
     });
 
+    async function execute(code, chunkName) {
+        const load = lua.global.get("load");
+        const chunk = await load(code, chunkName);
+
+        if (!chunk) {
+            throw new Error("Lua failed to compile the chunk");
+        }
+
+        return await chunk();
+    }
+
     let initializationResult;
 
     if (initialCode) {
         try {
-            await lua.doString(initialCode);
+            await execute(initialCode, `@${filepath}`);
 
             initializationResult = {
                 result: output.join("\n"),
@@ -485,7 +496,7 @@ export async function initialize(initialCode, vfs, wasmUri) {
             output.length = 0;
 
             try {
-                await lua.doString(line);
+                await execute(line, "=stdin");
 
                 return {
                     result: output.join("\n"),
