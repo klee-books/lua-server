@@ -84,8 +84,10 @@ export function highlight(source) {
                 .replace(/\.lua$/, "")
                 .replace(/\./g, "-");
 
+            const className = classForScope(token.scopes.at(-1));
+
             if (scope !== "source") {
-                result += `<span class="${escapeHtml(scope)}">${escapeHtml(text)}</span>`;
+                result += `<span class="${escapeHtml(className)}">${escapeHtml(text)}</span>`;
             } else {
                 result += escapeHtml(text);
             }
@@ -103,4 +105,22 @@ export function highlight(source) {
     }
 
     return result;
+}
+
+function classForScope(scope) {
+    scope = scope.replace(/\.lua$/, "");
+
+    if (scope.startsWith("constant.numeric")) {
+        return "constant-numeric";
+    }
+
+    if (scope.startsWith("string.")) {
+        return "string";
+    }
+
+    if (scope.startsWith("punctuation.")) {
+        return "punctuation";
+    }
+
+    return scope.replace(/\./g, "-");
 }
