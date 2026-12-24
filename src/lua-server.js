@@ -397,6 +397,13 @@ function mountVFS(FS, vfs) {
     });
 }
 
+function convertLuaQuotes(text) {
+    return text.replace(
+        /(^|[\s])'([^'\n]+)'(?=$|[\s.,:;!?)}\]])/gm,
+        "$1`$2`"
+    );
+}
+
 function parseLuaError(error) {
     let text = String(error?.message ?? error);
 
@@ -413,7 +420,7 @@ function parseLuaError(error) {
     if (!match) {
         return {
             errorCode: null,
-            message: text,
+            message: convertLuaQuotes(text),
             explanation: "",
             sourceFile: "",
             startLine: null,
@@ -425,7 +432,7 @@ function parseLuaError(error) {
 
     return {
         errorCode: null,
-        message: match[5],
+        message: convertLuaQuotes(match[5]),
         explanation: "",
         sourceFile: (match[1] ?? match[2] ?? match[3]) === "stdin"
             ? null
